@@ -10,7 +10,7 @@ import tokenizers.normalizers as tn
 import tokenizers.pre_tokenizers as tp
 
 # Utlities
-from tktkt.models.word.vocabularisation import CountWords, CountingConfig
+from tktkt.vocabularisers.frequency import CountWords, WordCountingConfig
 from tktkt.factories.preprocessors import TraditionalPreprocessor
 
 from bpe_knockout.util.wordfiles import *

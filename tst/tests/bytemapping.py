@@ -11,7 +11,7 @@ Goal: Investigate how the assumption of character-level tokenisation influences 
 """
 
 from tst.tokenisation.robbert_tokenizer import robbert_tokenizer as rt
-from tktkt.models.huggingface.wrapper import HuggingFaceTokeniser
+from tktkt.tokenisers.huggingface.general import HuggingFaceTokeniser
 robbert_tokenizer = HuggingFaceTokeniser(rt, for_single_words=True)
 
 from bpe_knockout.util.bytemapping import *

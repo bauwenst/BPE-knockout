@@ -23,17 +23,15 @@ You can incorporate BPE-knockout anywhere you're already using a BPE tokeniser l
 with only 2 extra imports and 2 more lines of code. For example, if you're using `roberta-base`'s English tokeniser, 
 you would run:
 ```python
-# Load HuggingFace object
-from transformers import AutoTokenizer
-hf_bpe_tokeniser = AutoTokenizer.from_pretrained("roberta-base")
-
-# Construct TkTkT object  FIXME: No longer works because string-based loading is banned in TkTkT.
-from tktkt.models.bpe.knockout import BPEKnockout
-tktkt_bpek_tokeniser = BPEKnockout.fromHuggingFace(hf_bpe_tokeniser, "English")
+# Construct TkTkT object just-in-time
+from bpe_knockout.model.auto import AutoKnockout, FullBPEKnockoutConfig, KnockoutConfig, ReferenceMode
+from modest.languages.english import English_MorphyNet_Derivations
+config = FullBPEKnockoutConfig(knockout=KnockoutConfig(ReferenceMode.ALL))
+tktkt_bpek_tokeniser = AutoKnockout(config=config).from_pretrained("roberta-base", reference=English_MorphyNet_Derivations())
 
 # Convert back to HuggingFace
 from tktkt.interfaces.huggingface import TktktToHuggingFace
-hf_bpek_tokeniser = TktktToHuggingFace(tktkt_bpek_tokeniser, specials_from=hf_bpe_tokeniser)
+hf_bpek_tokeniser = TktktToHuggingFace(tktkt_bpek_tokeniser)
 ```
 The resulting object is indeed a HuggingFace tokeniser, but internally it works using BPE-knockout.
 
@@ -69,10 +67,11 @@ Although knockout takes under 3 minutes to complete and lasts as long as the tok
 cache the resulting BPE-knockout tokeniser for using it again without re-doing knockout. Starting from a HuggingFace tokeniser,
 that would look like this:
 ```python
+# FIXME: This example is old and can be simplified
 from pathlib import Path
 from transformers import AutoTokenizer
-from tktkt.models.bpe.knockout import BPEKnockout
-from tktkt.models.huggingface.wrapper import HuggingFacePreprocessor
+from tktkt.tokenisers.bpe.knockout import BPEKnockout
+from tktkt.tokenisers.huggingface.general import HuggingFacePreprocessor
 
 # Load old tokeniser and apply knockout. FIXME: No longer works.
 hf_base = AutoTokenizer.from_pretrained("roberta-base")
@@ -94,7 +93,7 @@ The BPE-knockout tokeniser used for the (continued) pre-training of language mod
 uploaded to the HuggingFace hub. Rather than downloading them manually, you can load them with a `from_pretrained` call.
 For convenience, there is one that has the TkTkT interface and one that converts it to the HuggingFace interface:
 ```python
-from tktkt.models.bpe.knockout import BPEKnockout
+from tktkt.tokenisers.bpe.knockout import BPEKnockout
 # FIXME: No longer works.
 dutch_bpe_knockout_hf    = BPEKnockout.from_pretrained("Bauwens/RoBERTa-nl_BPE_30k_BPE-knockout_9k")
 dutch_bpe_knockout_tktkt = BPEKnockout.from_pretrained_tktkt("Bauwens/RoBERTa-nl_BPE_30k_BPE-knockout_9k")

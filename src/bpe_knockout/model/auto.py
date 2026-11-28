@@ -1,12 +1,16 @@
+from __future__ import annotations
+from typing import TYPE_CHECKING
 from huggingface_hub import hf_hub_download
+
 try:
     from transformers import PreTrainedTokenizerBase
 except ImportError:
     PreTrainedTokenizerBase = object
 
-from tktkt.interfaces.identifiers import AutoVocabSpecs, AutoVocab, repairAbsoluteSpecials, areNotAbsoluteSpecials, \
-    SpecialsExtended
-from tktkt.models.huggingface.wrapper import HuggingFacePreprocessorForWords
+from tktkt.interfaces.identifiers import AutoVocabSpecs, AutoVocab, repairAbsoluteSpecials, areNotAbsoluteSpecials
+from tktkt.tokenisers.huggingface.general import HuggingFacePreprocessorForWords
+if TYPE_CHECKING:  # Needed because bpe_knockout puts Auto classes in its __init__ and would thus inject a dependency of TkTkT's core on TkTkT's factories, which is guaranteed to be circular.
+    from tktkt.factories.tokenisers import UnkedSpecials
 
 from .vocabulariser import *
 from .tokeniser import *
@@ -26,7 +30,7 @@ class AutoKnockout:
     def __init__(self, config: FullBPEKnockoutConfig):
         self.config = config
 
-    def from_pretrained(self, checkpoint: str, original_specials: AutoVocabSpecs[WithSpecials], reference: ModestDataset) -> BTE[WithSpecials]:
+    def from_pretrained(self, checkpoint: str, original_specials: AutoVocabSpecs, reference: ModestDataset) -> BTE:
         from transformers import AutoTokenizer, PreTrainedTokenizerBase
         tkz: PreTrainedTokenizerBase = AutoTokenizer.from_pretrained(checkpoint)
         return self.from_objects(
@@ -36,17 +40,19 @@ class AutoKnockout:
             reference=reference
         )
 
-    def from_objects(self, preprocessor: Preprocessor, vocab: Vocab[WithSpecials], merges: MergeList, reference: ModestDataset) -> BTE[WithSpecials]:
-        artifacts = CacheableBPEArtifacts(types=list(vocab), merges=merges)
-        artifacts.setPreprocessors(preprocessor)
-        return self.from_artifacts(
-            artifacts=artifacts,
-            original_specials=SpecialsExtended(vocab.specials, vocab.UNK),
+    def from_objects(self, preprocessor: Preprocessor, vocab: Vocab, merges: MergeList, reference: ModestDataset) -> BTE:
+        from tktkt.factories.tokenisers import UnkedSpecials
+        artefacts = CacheableBPEArtefacts(types=list(vocab), merges=merges)
+        artefacts.setPreprocessors(preprocessor)
+        return self.from_artefacts(
+            artefacts=artefacts,
+            original_specials=UnkedSpecials(vocab.specials, vocab.UNK),
             reference=reference
         )
 
-    def from_artifacts(self, artifacts: BPEArtifacts, original_specials: SpecialsExtended[WithSpecials], reference: ModestDataset) -> BTE[WithSpecials]:
-        new_artifacts = BPEKnockoutVocabulariser(initial_tokeniser=artifacts, config=self.config).vocabulariseFromModest(reference=reference)
+    def from_artefacts(self, artefacts: BPEArtefacts, original_specials: UnkedSpecials, reference: ModestDataset) -> BTE:
+        from tktkt.factories.tokenisers import UnkedSpecials
+        new_artifacts = BPEKnockoutVocabulariser(initial_tokeniser=artefacts, config=self.config).vocabulariseFromModest(reference=reference)
 
         if not areNotAbsoluteSpecials(original_specials.specials):  # not not absolute == absolute. These will need correction after knockout!
             types = new_artifacts.getVocabulary()
@@ -56,7 +62,7 @@ class AutoKnockout:
 
         return BTE(
             new_artifacts.preprocessorEffective(),
-            vocab=new_artifacts.getVocabulary(SpecialsExtended(specials, unk_id)),
+            vocab=new_artifacts.getVocabulary(**UnkedSpecials(specials, unk_id).splat()),
             merges=new_artifacts.getMerges(),
             metadata=self.config
         )

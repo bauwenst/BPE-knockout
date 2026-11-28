@@ -1,1 +1,1 @@
-from tktkt.models.ngram.hf import *
+from tktkt.tokenisers.ngram.character import *

@@ -24,7 +24,7 @@ from tktkt.util.iterables import cumsum, count, swapped
 from tktkt.util.strings import indicesToTokens
 from tktkt.util.printing import *
 from tktkt.util.aggregates import ConfusionMatrix
-from tktkt.models.bpe.vocabularisation import CacheableBPEArtifacts, BPEArtifacts
+from tktkt.vocabularisers.bpe.vanilla import CacheableBPEArtefacts, BPEArtefacts
 from tktkt.interfaces.tokenisers import Tokeniser
 from tktkt.interfaces.vocabularisers import *
 from tktkt.util.strings import shash
@@ -109,13 +109,13 @@ class KnockoutMetadata:
     iterations: list[dict]
 
 
-class BPEKnockoutArtifacts(BPEArtifacts):
+class BPEKnockoutArtifacts(BPEArtefacts):
     @abstractmethod
     def getDiagnostics(self) -> KnockoutMetadata:
         pass
 
 
-class CacheableBPEKnockoutArtifacts(CacheableBPEArtifacts, BPEKnockoutArtifacts):
+class CacheableBPEKnockoutArtifacts(CacheableBPEArtefacts, BPEKnockoutArtifacts):
 
     _FILENAME = "diagnostics.json"
 
@@ -134,7 +134,7 @@ class CacheableBPEKnockoutArtifacts(CacheableBPEArtifacts, BPEKnockoutArtifacts)
 
     @classmethod
     def load(cls, cache_path: Path) -> Self:
-        bpe_artifacts = CacheableBPEArtifacts.load(cache_path)
+        bpe_artifacts = CacheableBPEArtefacts.load(cache_path)
 
         with open(cache_path / CacheableBPEKnockoutArtifacts._FILENAME, "r", encoding="utf-8") as handle:
             metadata = json.load(handle)
@@ -175,7 +175,7 @@ SPLIT_MARKER_RE = re.compile(re.escape(SPLIT_MARKER))
 
 class BPEKnockoutVocabulariser(SegmentationSupervisedVocabulariser[CacheableBPEKnockoutArtifacts]):
 
-    def __init__(self, initial_tokeniser: BPEArtifacts, config: FullBPEKnockoutConfig,
+    def __init__(self, initial_tokeniser: BPEArtefacts, config: FullBPEKnockoutConfig,
                  holdout: Holdout=None, iteration_evaluator: IntermediateEvaluator=None, quiet: bool=False):
         super().__init__(preprocessor=initial_tokeniser.preprocessorEffective())
         self._config = config
@@ -494,7 +494,7 @@ class BPEKnockoutVocabulariser(SegmentationSupervisedVocabulariser[CacheableBPEK
             reference_segmentation = BPEKnockoutVocabulariser._preprocessAlreadySegmentedString(tk, reference_segmentation)
 
             # Get BPE split
-            tokens = tk.prepareAndTokenise(lemma)
+            tokens = tk.tokeniseWithPreprocessing(lemma)
             bpe_segmentation = " ".join(tokens)
             log(bpe_segmentation, "->", reference_segmentation)
 
@@ -755,7 +755,7 @@ class BPEKnockoutVocabulariser(SegmentationSupervisedVocabulariser[CacheableBPEK
             reference_segmentation = " ".join(segment(obj))
             reference_segmentation = BPEKnockoutVocabulariser._preprocessAlreadySegmentedString(tk, reference_segmentation)
 
-            tokens           = tk.prepareAndTokenise(lemma)
+            tokens           = tk.tokeniseWithPreprocessing(lemma)
             bpe_segmentation = " ".join(tokens)
 
             bpe_split_indices = {match.start() for match in SPLIT_MARKER_RE.finditer(" ".join(bpe_segmentation      ).replace("   ", SPLIT_MARKER))}

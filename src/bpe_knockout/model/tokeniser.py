@@ -1,18 +1,17 @@
 from tktkt.interfaces.tokenisers import *
-from tktkt.interfaces.identifiers import WithSpecials
 from tktkt.wrappers.multiplexing import SuccessionalTokeniser
 
 from .config import *
 from .graph import *
 
 
-class BTE(TokeniserWithVocabulary[WithSpecials], SuccessionalTokeniser):
+class ByteTupleEncoding(TokeniserWithVocabulary, SuccessionalTokeniser):
     """
     Byte-tuple encoding (BTE): implementation of BPE that can deal with merges of more than 2 parts.
     """
 
     def __init__(self, preprocessor: Preprocessor,
-                 vocab: Vocab[WithSpecials], merges: MergeList,
+                 vocab: Vocab, merges: MergeList,
                  metadata: FullBPEKnockoutConfig=None):
         super().__init__(preprocessor=preprocessor, vocab=vocab)
         self._boundary_marker = preprocessor.getBoundaryMarker()
@@ -117,3 +116,6 @@ class BTE(TokeniserWithVocabulary[WithSpecials], SuccessionalTokeniser):
             buffer = buffer.replace(best_merge[1], best_merge[2])
 
         return buffer[1:-1].split(" ")
+
+
+BTE = ByteTupleEncoding

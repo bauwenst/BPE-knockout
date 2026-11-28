@@ -10,8 +10,8 @@ import math
 
 from tktkt.interfaces.tokenisers import prepare_tokenise_decode
 from tktkt.util.timing import timeit
-from tktkt.evaluation.morphological import compareSplits_cursors
-from tktkt.models.huggingface.wrapper import HuggingFaceTokeniser
+from tktkt.evaluators.morphological import compareSplits_cursors
+from tktkt.tokenisers.huggingface.general import HuggingFaceTokeniser
 from tktkt.factories.evaluators import evaluateTokeniserOnMorphology
 from tktkt.factories.preprocessors import BoundariesFromSpacesPretokeniser, RobertaSpaceMarker
 

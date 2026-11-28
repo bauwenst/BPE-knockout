@@ -36,9 +36,9 @@ def test_hf():
     from transformers import AutoTokenizer
 
     # Import wrappers
-    from tktkt.models.huggingface.wrapper import HuggingFaceTokeniser
-    from tktkt.models.bpe.knockout import BPEKnockout
-    from tktkt.preparation.huggingface import HuggingFacePreprocessor
+    from tktkt.tokenisers.huggingface.general import HuggingFaceTokeniser
+    from tktkt.tokenisers.bpe.knockout import BPEKnockout
+    from tktkt.preprocessors.huggingface import HuggingFacePreprocessor
 
     hf_base    = AutoTokenizer.from_pretrained("roberta-base")
     tktkt_base = HuggingFaceTokeniser(hf_base, for_single_words=True)
