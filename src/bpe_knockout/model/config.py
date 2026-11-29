@@ -99,7 +99,7 @@ class ReifyConfig:
     evaluate_before_reify: bool = False
 
 
-# NOTE: If you add, move or remove any enums in this config, also modify the CacheableBPEKnockoutArtifacts.load() method.
+# NOTE: If you add, move or remove any enums in this config, also modify the CacheableBPEKnockoutArtefacts.load() method.
 @dataclasses.dataclass
 class FullBPEKnockoutConfig:
     knockout:   KnockoutConfig = dataclasses.field(default_factory=KnockoutConfig)

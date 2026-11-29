@@ -26,7 +26,7 @@ class BPEKnockoutVocabulariser_NoTrivialKnockout(BPEKnockoutVocabulariser):
         filtered_results = super()._rankOldMergesForKnockout(tk, reference, blame_tuples_once)
         return [m for m in filtered_results if not m.merge.isTrivial(minimum=self._long_part_threshold)]
 
-    def _tokeniserToCache(self, tk: BTE, reference: ModestDataset) -> CacheableBPEKnockoutArtifacts:
+    def _tokeniserToCache(self, tk: BTE, reference: ModestDataset) -> CacheableBPEKnockoutArtefacts:
         artifacts = super()._tokeniserToCache(tk, reference)
         artifacts._metadata.identification.names.tokeniser += "_keeptrivial"
         return artifacts

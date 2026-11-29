@@ -109,13 +109,13 @@ class KnockoutMetadata:
     iterations: list[dict]
 
 
-class BPEKnockoutArtifacts(BPEArtefacts):
+class BPEKnockoutArtefacts(BPEArtefacts):
     @abstractmethod
     def getDiagnostics(self) -> KnockoutMetadata:
         pass
 
 
-class CacheableBPEKnockoutArtifacts(CacheableBPEArtefacts, BPEKnockoutArtifacts):
+class CacheableBPEKnockoutArtefacts(CacheableBPEArtefacts, BPEKnockoutArtefacts):
 
     _FILENAME = "diagnostics.json"
 
@@ -129,14 +129,14 @@ class CacheableBPEKnockoutArtifacts(CacheableBPEArtefacts, BPEKnockoutArtifacts)
     def store(self, cache_path: Path):
         super().store(cache_path)
 
-        with open(cache_path / CacheableBPEKnockoutArtifacts._FILENAME, "w", encoding="utf-8") as handle:
+        with open(cache_path / CacheableBPEKnockoutArtefacts._FILENAME, "w", encoding="utf-8") as handle:
             json.dump(asdict(self._metadata), handle, indent=4, ensure_ascii=False)
 
     @classmethod
     def load(cls, cache_path: Path) -> Self:
         bpe_artifacts = CacheableBPEArtefacts.load(cache_path)
 
-        with open(cache_path / CacheableBPEKnockoutArtifacts._FILENAME, "r", encoding="utf-8") as handle:
+        with open(cache_path / CacheableBPEKnockoutArtefacts._FILENAME, "r", encoding="utf-8") as handle:
             metadata = json.load(handle)
 
         # Config fields are special, the rest of the metadata is trivial.
@@ -155,7 +155,7 @@ class CacheableBPEKnockoutArtifacts(CacheableBPEArtefacts, BPEKnockoutArtifacts)
         config["reify"]["mode"]          = ReifyMode(config["reify"]["mode"])
         metadata["config"] = dacite.from_dict(FullBPEKnockoutConfig, config)
 
-        return CacheableBPEKnockoutArtifacts(
+        return CacheableBPEKnockoutArtefacts(
             types=bpe_artifacts._types,
             merges=bpe_artifacts._merges,
             metadata=dacite.from_dict(KnockoutMetadata, metadata)
@@ -163,7 +163,7 @@ class CacheableBPEKnockoutArtifacts(CacheableBPEArtefacts, BPEKnockoutArtifacts)
 
     @classmethod
     def exists(cls, cache_path: Path) -> bool:
-        return super().exists(cache_path) and (cache_path / CacheableBPEKnockoutArtifacts._FILENAME).exists()
+        return super().exists(cache_path) and (cache_path / CacheableBPEKnockoutArtefacts._FILENAME).exists()
 
 
 EPS = 0.001
@@ -173,7 +173,7 @@ SPLIT_MARKER = "|"
 SPLIT_MARKER_RE = re.compile(re.escape(SPLIT_MARKER))
 
 
-class BPEKnockoutVocabulariser(SegmentationSupervisedVocabulariser[CacheableBPEKnockoutArtifacts]):
+class BPEKnockoutVocabulariser(SegmentationSupervisedVocabulariser[CacheableBPEKnockoutArtefacts]):
 
     def __init__(self, initial_tokeniser: BPEArtefacts, config: FullBPEKnockoutConfig,
                  holdout: Holdout=None, iteration_evaluator: IntermediateEvaluator=None, quiet: bool=False):
@@ -200,9 +200,9 @@ class BPEKnockoutVocabulariser(SegmentationSupervisedVocabulariser[CacheableBPEK
         return shash(repr(self.preprocessor)) + "_" + shash(repr(self._config))
 
     def _cacheType(self):
-        return CacheableBPEKnockoutArtifacts
+        return CacheableBPEKnockoutArtefacts
 
-    def _vocabulariseFromModest(self, reference: ModestDataset) -> CacheableBPEKnockoutArtifacts:
+    def _vocabulariseFromModest(self, reference: ModestDataset) -> CacheableBPEKnockoutArtefacts:
         tk = BTE(
             preprocessor=self._files.preprocessorEffective(),
             vocab=self._files.getVocabulary(),
@@ -879,14 +879,14 @@ class BPEKnockoutVocabulariser(SegmentationSupervisedVocabulariser[CacheableBPEK
 
     #################################################################################################################
 
-    def _tokeniserToCache(self, tk: BTE, reference: ModestDataset) -> CacheableBPEKnockoutArtifacts:
+    def _tokeniserToCache(self, tk: BTE, reference: ModestDataset) -> CacheableBPEKnockoutArtefacts:
         # Separate alphabet from merged types
         alphabet   = dict(swapped(enumerate(sorted(filter(lambda t: tk.merge_graph.inAlphabet(t), tk.vocab), key=lambda t: (len(t), t)))))
         composites = {m.childType(): m.priority for m in tk.merge_graph.merges}
         if set(tk.vocab.keys()) != set(alphabet.keys()) | set(composites.keys()):
             warnings.warn("While saving, it was discovered that the set of types without a merge plus the set of types formed by the merge list DO NOT make up the vocabulary. This is weird!")
 
-        return CacheableBPEKnockoutArtifacts(
+        return CacheableBPEKnockoutArtefacts(
             types=sorted(alphabet.keys(), key=alphabet.get) + sorted(composites.keys(), key=composites.get),  # Alphabet is sorted on length and then alphabetically, composites are sorted by merge priority (even if that means the IDs are out of order, which is the case for RoBERTa!).
             merges=[tuple(m.parts) for m in sorted(tk.merge_graph.merges)],  # Sorted by priority; very important. Isn't necessarily the case in the graph by default.
             metadata=KnockoutMetadata(
